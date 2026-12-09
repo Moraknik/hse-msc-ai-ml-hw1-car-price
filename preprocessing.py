@@ -1,8 +1,4 @@
-"""Предобработка сырых данных об автомобилях.
-
-Функции совпадают с теми, что используются в ноутбуке при обучении модели,
-чтобы в приложении данные обрабатывались точно так же.
-"""
+"""Предобработка сырых данных (те же функции, что в ноутбуке)."""
 import re
 
 import numpy as np
@@ -17,27 +13,19 @@ def to_number(value):
         return np.nan
     found = re.search(r"\d+(?:\.\d+)?", str(value))
     number = float(found.group()) if found else np.nan
-    return number if number > 0 else np.nan      # нулевая мощность или расход: это не значение, а пропуск
+    return number if number > 0 else np.nan
 
 
 def parse_torque(value):
-    """Строка torque -> (момент в Нм, обороты максимального момента).
-
-    Форматы в данных: '190Nm@ 2000rpm', '250Nm@ 1500-2500rpm', '12.7@ 2,700(kgm@ rpm)',
-    '22.4 kgm at 1750-2750rpm', '380Nm(38.7kgm)@ 2500rpm', '400Nm@ 2000+/-500rpm', '210 / 1900'.
-    kgm переводим в Нм (1 кгс*м = 9.80665 Нм); для диапазона оборотов берём верхнюю границу.
-    """
+    """Строка torque -> (момент в Нм, обороты максимального момента)."""
     if pd.isna(value):
         return np.nan, np.nan
     s = str(value).lower().replace(",", "")
-    s = re.sub(r"\+/-\s*\d+", "", s)                       # '+/-500' не является оборотами
+    s = re.sub(r"\+/-\s*\d+", "", s)
     numbers = [float(x) for x in re.findall(r"\d+(?:\.\d+)?", s)]
     if not numbers:
         return np.nan, np.nan
     torque = numbers[0]
-    # Переводим в Нм, только если единицы не Нм И число похоже на kgm (меньше 50).
-    # В данных есть строки вида '115@ 2,500(kgm@ rpm)': подписано kgm, но 115 kgm = 1128 Нм для Tata Sumo
-    # невозможны, это Нм с неверной подписью.
     if "nm" not in s and torque < 50:
         torque *= KGM_TO_NM
     parts = re.split(r"@|at|/", s, maxsplit=1)
@@ -46,13 +34,13 @@ def parse_torque(value):
         rpm_numbers = [float(x) for x in re.findall(r"\d+(?:\.\d+)?", parts[1])]
         if rpm_numbers:
             rpm = max(rpm_numbers)
-            if rpm > 10000:                                  # опечатка вида '21,800': считаем пропуском
+            if rpm > 10000:
                 rpm = np.nan
     return torque, rpm
 
 
 def clean_raw(df):
-    """Приводит сырые столбцы к числам. Работает и для train, и для test, и для данных в приложении."""
+    """Сырые строковые столбцы -> числа."""
     df = df.copy()
     for col in ["mileage", "engine", "max_power"]:
         df[col] = df[col].map(to_number).astype(float)
@@ -63,35 +51,31 @@ def clean_raw(df):
 
 
 def add_features(df, was_missing):
-    """Новые признаки из уже очищенных столбцов. Та же функция используется в Streamlit-приложении."""
+    """Новые признаки (та же функция используется в приложении)."""
     out = df.copy()
     words = out["name"].str.split()
     out["brand"] = words.str[0]
-    out["model"] = words.str[:2].str.join(" ")                   # марка + модель, например 'Maruti Swift'
-    out["age"] = 2021 - out["year"]                              # данные собраны до 2020 года включительно
-    out["age_sq"] = out["age"] ** 2                              # зависимость цены от года нелинейна
+    out["model"] = words.str[:2].str.join(" ")
+    out["age"] = 2021 - out["year"]
+    out["age_sq"] = out["age"] ** 2
     out["log_km"] = np.log1p(out["km_driven"])
     out["log_power"] = np.log1p(out["max_power"])
     out["log_engine"] = np.log1p(out["engine"])
     out["log_torque"] = np.log1p(out["torque"])
-    out["power_per_litre"] = out["max_power"] / out["engine"] * 1000   # "лошадей" на литр объёма
+    out["power_per_litre"] = out["max_power"] / out["engine"] * 1000
     out["owner_3plus"] = out["owner"].isin(["Third Owner", "Fourth & Above Owner"]).astype(int)
     out["first_owner_dealer"] = ((out["owner"] == "First Owner") & (out["seller_type"] != "Individual")).astype(int)
-    out["was_missing"] = np.asarray(was_missing).astype(int)     # тех. характеристики были пропущены и заполнены медианой
+    out["was_missing"] = np.asarray(was_missing).astype(int)
     out["seats"] = out["seats"].astype(str)
     return out.drop(columns=["name"])
 
 
 REQUIRED_COLUMNS = ["name", "year", "km_driven", "fuel", "seller_type", "transmission", "owner"]
-OPTIONAL_COLUMNS = ["mileage", "engine", "max_power", "torque", "seats"]   # пропуски заполняются медианами train
+OPTIONAL_COLUMNS = ["mileage", "engine", "max_power", "torque", "seats"]
 
 
 def prepare_features(raw, artifact):
-    """Сырые данные (как в исходном csv) -> признаки для модели.
-
-    Возвращает (features, notes): notes это список сообщений о том, что было исправлено или заполнено.
-    Бросает ValueError с понятным текстом, если данные нельзя обработать.
-    """
+    """Сырые данные -> (признаки для модели, список пояснений). ValueError при некорректных данных."""
     notes = []
     df = raw.copy()
     df.columns = [str(c).strip() for c in df.columns]

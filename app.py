@@ -19,7 +19,7 @@ TARGET = "selling_price"
 NUM_COLS = ["year", "km_driven", "mileage", "engine", "max_power", "torque", "max_torque_rpm", "seats"]
 CAT_COLS = ["fuel", "seller_type", "transmission", "owner", "brand"]
 
-st.set_page_config(page_title="Оценка стоимости автомобиля", page_icon="🚗", layout="wide")
+st.set_page_config(page_title="Оценка стоимости автомобиля", layout="wide")
 
 
 @st.cache_resource
