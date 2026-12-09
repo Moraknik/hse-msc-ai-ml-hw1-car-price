@@ -1,0 +1,7 @@
+# Версии совпадают с теми, на которых обучена модель из model.pickle (Python 3.11)
+pandas==2.3.3
+numpy==2.3.5
+scikit-learn==1.9.1
+matplotlib==3.10.0
+seaborn==0.13.2
+streamlit==1.68.0
