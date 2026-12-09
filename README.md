@@ -2,7 +2,7 @@
 
 Курс «Машинное обучение», магистратура «Искусственный интеллект» НИУ ВШЭ. Николаев Михаил.
 
-- Приложение: APP_URL
+- Приложение: https://hse-msc-ai-ml-hw1-car-price.streamlit.app/
 - Репозиторий: https://github.com/Moraknik/hse-msc-ai-ml-hw1-car-price
 
 ## Файлы
